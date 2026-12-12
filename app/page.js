@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { drawCard, STYLES } from '@/lib/card';
+const cap = (s) => s.replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
 export default function Home() {
   const [f, setF] = useState({ from: '', to: '', relationship: 'friend', tone: 'warm', detail: '' });
@@ -50,8 +51,8 @@ export default function Home() {
       <p className="lead">Tell us who it is for. AI writes a personal message, you get a card to download or email.</p>
       <div className="grid">
         <section className="panel">
-          <div className="row"><div><label>Your name</label><input value={f.from} onChange={set('from')} maxLength={40} placeholder="Hussnain" /></div>
-            <div><label>Their name</label><input value={f.to} onChange={set('to')} maxLength={40} placeholder="Ali" /></div></div>
+          <div className="row"><div><label>Your name</label><input value={f.from} onChange={set('from')} onBlur={() => setF((x) => ({ ...x, from: cap(x.from) }))} maxLength={40} placeholder="Hussnain" /></div>
+            <div><label>Their name</label><input value={f.to} onChange={set('to')} onBlur={() => setF((x) => ({ ...x, to: cap(x.to) }))} maxLength={40} placeholder="Ali" /></div></div>
           <div className="row"><div><label>They are your</label><select value={f.relationship} onChange={set('relationship')}>{['friend', 'family member', 'client', 'colleague', 'boss', 'teacher'].map((o) => <option key={o}>{o}</option>)}</select></div>
             <div><label>Tone</label><select value={f.tone} onChange={set('tone')}>{['warm', 'professional', 'funny', 'short and simple'].map((o) => <option key={o}>{o}</option>)}</select></div></div>
           <label>Something personal (optional)</label>

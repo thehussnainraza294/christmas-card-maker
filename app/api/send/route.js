@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { identify, consume, withCookie, MAX_MAIL } from '@/lib/limit';
-import { clean, hasLink } from '@/lib/clean';
+import { clean, cap, hasLink } from '@/lib/clean';
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export async function POST(request) {
   const who = identify(request);
   const b = await request.json().catch(() => ({}));
   const to = String(b.email || '').trim().toLowerCase();
-  const from = clean(b.from, 40), name = clean(b.to, 40);
+  const from = cap(clean(b.from, 40)), name = cap(clean(b.to, 40));
   const message = String(b.message || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 700);
   const card = String(b.card || '');
   const bad = (error, status = 400) => withCookie(NextResponse.json({ error }, { status }), who);

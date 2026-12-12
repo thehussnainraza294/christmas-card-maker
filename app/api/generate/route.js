@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { identify, consume, refund, withCookie, MAX_GEN } from '@/lib/limit';
-import { clean, REL, TONE, hasLink } from '@/lib/clean';
+import { clean, cap, tidy, REL, TONE, hasLink } from '@/lib/clean';
 
 function fallback(to, rel, tone) {
   const t = {
@@ -15,7 +15,7 @@ function fallback(to, rel, tone) {
 export async function POST(request) {
   const who = identify(request);
   const b = await request.json().catch(() => ({}));
-  const from = clean(b.from, 40), to = clean(b.to, 40), detail = clean(b.detail, 140);
+  const from = cap(clean(b.from, 40)), to = cap(clean(b.to, 40)), detail = clean(b.detail, 140);
   const rel = REL.includes(b.relationship) ? b.relationship : 'friend';
   const tone = TONE.includes(b.tone) ? b.tone : 'warm';
   if (!from || !to) return withCookie(NextResponse.json({ error: 'Please enter both names.' }, { status: 400 }), who);
@@ -39,7 +39,7 @@ Rules: 35 to 60 words. Plain text only. No emojis, hashtags, links or signature.
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 300, thinkingConfig: { thinkingBudget: 0 } } }),
       });
       const j = await r.json();
-      message = clean(j?.candidates?.[0]?.content?.parts?.map((p) => p.text).join(' '), 700).replace(/^"|"$/g, '');
+      message = tidy(j?.candidates?.[0]?.content?.parts?.map((p) => p.text).join(' '), 700).replace(/^"|"$/g, '').replace(/^(Dear [^,\n]{1,60},)[ \n]*/, '$1\n\n');
       if (!r.ok || message.length < 20 || hasLink(message)) throw new Error('bad ai output');
     } catch {
       await refund('gen', who.ids);

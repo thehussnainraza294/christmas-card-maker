@@ -7,12 +7,10 @@ export default function Home() {
   const [f, setF] = useState({ from: '', to: '', relationship: 'friend', tone: 'warm', detail: '' });
   const [message, setMessage] = useState('');
   const [style, setStyle] = useState('night');
-  const [left, setLeft] = useState({ generations: null, emails: null });
+  const [left, setLeft] = useState({ generations: null });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
-  const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
   const cv = useRef(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -32,23 +30,12 @@ export default function Home() {
   const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   const dlCard = () => cv.current.toBlob((b) => save(b, 'christmas-card.png'), 'image/png');
   const dlText = () => save(new Blob([`${message}\n\n- ${f.from}\n`], { type: 'text/plain' }), 'christmas-message.txt');
-  async function send() {
-    setErr(''); setInfo(''); setSending(true);
-    try {
-      const r = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, from: f.from, to: f.to, message, card: cv.current.toDataURL('image/jpeg', 0.85) }) });
-      const j = await r.json();
-      if (j.left !== undefined) setLeft((l) => ({ ...l, emails: j.left }));
-      if (!r.ok) setErr(j.error || 'Could not send.'); else setInfo(j.demo ? 'Demo mode: email key not set, nothing was actually sent.' : `Sent to ${email}.`);
-    } catch { setErr('Network error. Please try again.'); }
-    setSending(false);
-  }
   const noTries = left.generations === 0;
 
   return (
     <main className="wrap">
       <h1>Christmas Card <span>Maker</span></h1>
-      <p className="lead">Tell us who it is for. AI writes a personal message, you get a card to download or email.</p>
+      <p className="lead">Tell us who it is for. AI writes a personal message, you get a card to download.</p>
       <div className="grid">
         <section className="panel">
           <div className="row"><div><label>Your name</label><input value={f.from} onChange={set('from')} onBlur={() => setF((x) => ({ ...x, from: cap(x.from) }))} maxLength={40} placeholder="Hussnain" /></div>
@@ -62,11 +49,6 @@ export default function Home() {
           {message && (<>
             <div className="sep" /><label style={{ marginTop: 18 }}>Your message (you can edit it)</label>
             <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 700))} />
-            <label>Send by email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="friend@example.com" />
-            <button className="btn" onClick={send} disabled={sending || !email || left.emails === 0}>{sending ? 'Sending…' : 'Email message + card'}</button>
-            {left.emails !== null && <span className="left">{left.emails} of 2 free emails left</span>}
-            <p className="note">The email is sent from our address with your name in it. Links are not allowed.</p>
           </>)}
           {err && <div className="err">{err}</div>}{info && <div className="okmsg">{info}</div>}
         </section>
